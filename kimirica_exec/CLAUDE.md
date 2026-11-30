@@ -70,13 +70,14 @@ Add `?refresh=1` to the URL to clear all caches. `.streamlit/secrets.toml` must 
   owner's own monthly rupee discount for Apr-Sep 2026; discount% = that ÷ Zepto's own MRP that
   month. Remove once Zepto's weekly/sales-master gross is trustworthy again.
   **Zepto from Oct 2026 (owner, Nov 2026):** the BDPO claim file (one `GeneratedFrom`-`GeneratedTill`
-  period per ~10 days) is loaded into `Executive_Weekly_Gross_Sales` by the owner's
-  `Zepto_Claim_Discount_Weekly_Gross` notebook: discount = SUM(`promo_claim_amt`) per period, MRP = the
-  sales master's (the file leaves out zero-discount sales), spread over the period's days by MRP.
+  period per ~10 days) is loaded into `Executive_Weekly_Gross_Product` by the owner's
+  `Zepto_Claim_Discount_Weekly_Gross` notebook, then `Executive_Weekly_Gross_Sales_rollup` is run, like
+  every other channel. Per product: discount = SUM(`promo_claim_amt`) per period, MRP = Zepto's in
+  `Executive_Sales_Product` (the file leaves out zero-discount sales; those products get discount 0),
+  spread over the period's days by the product's own MRP.
   The `ZEPTO_DISCOUNT_ABS` figures are the same Σ `promo_claim_amt` per month. Days after the last
   loaded period take the **nearest earlier real day's discount** (`config.NEAREST_PAST_DISCOUNT_CHANNELS`,
-  `estimates._fill_nearest_past`), ahead of the same-month and 28-day rules. No rollup needed: Zepto
-  has no rows in `Executive_Weekly_Gross_Product`, so the rollup leaves its weekly rows alone.
+  `estimates._fill_nearest_past`), ahead of the same-month and 28-day rules.
 - **Gross is only ever estimated on days with real MRP.** Every estimate step is MRP x (1 - discount),
   so a day with no MRP loaded gets no gross either. A channel whose feed stops (e.g. Tira after Sept
   22) simply ends there; nothing is carried forward. Owner's call, Oct 2026 -- an earlier version
