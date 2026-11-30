@@ -218,6 +218,12 @@ ZEPTO_DISCOUNT_ABS: dict[str, float] = {
     "2026-07": 426_727, "2026-08": 1_690_115, "2026-09": 986_025,
 }
 
+# Channels whose days without real gross take the discount % of the NEAREST EARLIER day that has
+# real gross (owner, Nov 2026, for Zepto: its BDPO claim file arrives every ~10 days, loaded by the
+# Zepto_Claim_Discount_Weekly_Gross notebook). Runs before the same-month / 28-day estimates, so
+# e.g. 21-30 Nov take 11-20 Nov's discount rather than a blend of the month or of the last 28 days.
+NEAREST_PAST_DISCOUNT_CHANNELS = ["Zepto"]
+
 # Channels whose source "gross" is really net of GST from this date on (owner, Oct 2026): it's
 # multiplied by 1 + GST_RATE at load, in every table, before any discount is worked out from it.
 # Tira's weekly figures before May 2026 are already gross (x1.18 would leave a 1-2% discount).

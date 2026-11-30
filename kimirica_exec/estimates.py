@@ -195,6 +195,34 @@ def _fill_prior_fy_gross(df: pd.DataFrame, max_date) -> pd.DataFrame:
     return df.drop(columns=["_month", "_ty_month"])
 
 
+def _fill_nearest_past(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    For config.NEAREST_PAST_DISCOUNT_CHANNELS (Zepto): a day with MRP but no real gross takes the
+    discount % of the nearest earlier day that has real gross (whole channel-day), applied to its
+    own MRP. Days before the channel's first real day are left for the later steps.
+    """
+    for ch in config.NEAREST_PAST_DISCOUNT_CHANNELS:
+        rows = df["channel"] == ch
+        gap = rows & df["gross_sales"].isna() & df["mrp_sales"].notna()
+        if not gap.any():
+            continue
+        real = rows & df["gross_sales"].notna() & df["mrp_sales"].notna()
+        day = df.loc[real].groupby("date")[["gross_sales", "mrp_sales"]].sum()
+        rate = (day["gross_sales"] / day["mrp_sales"].where(day["mrp_sales"] > 0)).dropna().sort_index()
+        if rate.empty:
+            continue
+        pos = rate.index.searchsorted(df.loc[gap, "date"].to_numpy(), side="right") - 1
+        r = np.where(pos >= 0, rate.to_numpy()[np.clip(pos, 0, None)], np.nan)
+        if np.isnan(r).all():
+            continue
+        df = df.copy()
+        fill = gap.copy()
+        fill.loc[gap] = ~np.isnan(r)
+        df.loc[fill, "gross_sales"] = df.loc[fill, "mrp_sales"] * r[~np.isnan(r)]
+        df.loc[fill, "est"] = 1.0
+    return df
+
+
 def _fill_same_month_gross(df: pd.DataFrame) -> pd.DataFrame:
     """
     Within a channel's own calendar month, use whichever days already have real gross (sales
@@ -230,6 +258,7 @@ def fill_gross(sales: pd.DataFrame, weekly: pd.DataFrame | None,
     if weekly is not None and not weekly.empty:
         df = _from_weekly_discount(df, weekly)
         df = _from_weekly(df, weekly[~weekly["channel"].isin(config.WEEKLY_DISCOUNT_CHANNELS)])
+    df = _fill_nearest_past(df)
     if max_date is not None:
         df = _fill_prior_fy_gross(df, max_date)
     df = _fill_same_month_gross(df)
