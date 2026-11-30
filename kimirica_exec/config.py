@@ -217,6 +217,8 @@ ZEPTO_DISCOUNT_ABS: dict[str, float] = {
     "2026-04": 245_451, "2026-05": 313_824, "2026-06": 374_412,
     "2026-07": 426_727, "2026-08": 1_690_115, "2026-09": 986_025,
 }
+# Same override as a flat discount % for months with no claim file (owner, Nov 2026: October = 8%).
+ZEPTO_DISCOUNT_PCT: dict[str, float] = {"2026-10": 0.08}
 
 # Channels whose days without real gross take the discount % of the NEAREST EARLIER day that has
 # real gross (owner, Nov 2026, for Zepto: its BDPO claim file arrives every ~10 days, loaded by the

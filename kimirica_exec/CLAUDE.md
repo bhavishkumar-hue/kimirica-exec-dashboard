@@ -68,7 +68,8 @@ Add `?refresh=1` to the URL to clear all caches. `.streamlit/secrets.toml` must 
   -> MRP x (1 - 11%, or CHANNEL_DEFAULT_DISCOUNT) if the channel has no gross history at all.
   **Zepto is temporarily overridden** ahead of all of this: `config.ZEPTO_DISCOUNT_ABS` holds the
   owner's own monthly rupee discount for Apr-Sep 2026; discount% = that ÷ Zepto's own MRP that
-  month. Remove once Zepto's weekly/sales-master gross is trustworthy again.
+  month. Remove once Zepto's weekly/sales-master gross is trustworthy again. October 2026 has no
+  claim file and is a flat 8% (`config.ZEPTO_DISCOUNT_PCT`, owner, Nov 2026).
   **Zepto from Oct 2026 (owner, Nov 2026):** the BDPO claim file (one `GeneratedFrom`-`GeneratedTill`
   period per ~10 days) is loaded into `Executive_Weekly_Gross_Product` by the owner's
   `Zepto_Claim_Discount_Weekly_Gross` notebook, then `Executive_Weekly_Gross_Sales_rollup` is run, like

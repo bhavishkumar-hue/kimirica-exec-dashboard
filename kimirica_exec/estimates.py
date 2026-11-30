@@ -55,7 +55,7 @@ def _fill_zepto_override(df: pd.DataFrame) -> pd.DataFrame:
     discount ÷ Zepto's own MRP for the month, applied to every day's MRP that month. Runs before
     _from_weekly so it wins for Zepto in these months regardless of what the weekly table says.
     """
-    if not config.ZEPTO_DISCOUNT_ABS:
+    if not config.ZEPTO_DISCOUNT_ABS and not config.ZEPTO_DISCOUNT_PCT:
         return df
     rows = df["channel"] == "Zepto"
     if not rows.any():
@@ -63,11 +63,13 @@ def _fill_zepto_override(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     month = df["date"].dt.strftime("%Y-%m")
     mrp_by_month = df.loc[rows].groupby(month[rows])["mrp_sales"].sum(min_count=1)
+    rates = {}
     for m, disc_abs in config.ZEPTO_DISCOUNT_ABS.items():
         mrp_total = mrp_by_month.get(m)
-        if not mrp_total or pd.isna(mrp_total) or mrp_total <= 0:
-            continue
-        rate = disc_abs / mrp_total
+        if mrp_total and pd.notna(mrp_total) and mrp_total > 0:
+            rates[m] = disc_abs / mrp_total
+    rates.update(config.ZEPTO_DISCOUNT_PCT)      # flat % months (October 2026: 8%)
+    for m, rate in rates.items():
         target = rows & (month == m)
         df.loc[target, "gross_sales"] = df.loc[target, "mrp_sales"] * (1 - rate)
         df.loc[target, "est"] = 1.0
