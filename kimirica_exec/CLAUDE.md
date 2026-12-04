@@ -133,7 +133,8 @@ Add `?refresh=1` to the URL to clear all caches. `.streamlit/secrets.toml` must 
   products add up exactly to the dashboard's gross, weighted by the product's own gross (Website, EBO,
   Amazon, Flipkart), else its discount % in `Executive_Weekly_Gross_Product`, else the channel-day's
   discount. Zepto (`MONTH_DISCOUNT_PRODUCT_CHANNELS`) gets the channel's month discount on every
-  product. All products, scrolling inside a 15-row box (`PRODUCT_VISIBLE_ROWS`); growth shows "New"
+  product only on days with no rows in `Executive_Weekly_Gross_Product`; days covered by a BDPO claim
+  file use each product's own claim discount (Dec 2026). All products, scrolling inside a 15-row box (`PRODUCT_VISIBLE_ROWS`); growth shows "New"
   when the comparison period's MRP is missing or under 1% of this period's (`NEW_PRODUCT_SHARE`).
 - **Products filter (top bar, searchable multi-select):** picking products runs the whole page on
   those products' rows (`products.as_sales_frame`, same date x channel x category grain): cards,

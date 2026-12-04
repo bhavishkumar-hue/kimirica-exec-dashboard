@@ -114,7 +114,8 @@ BQ_PRODUCT_TABLE = _tbl("BQ_PRODUCT_TABLE", "Executive_Sales_Product")
 BQ_GROSS_PRODUCT_TABLE = _tbl("BQ_GROSS_PRODUCT_TABLE", "Executive_Weekly_Gross_Product")
 BQ_PRODUCT_MASTER = _tbl("BQ_PRODUCT_MASTER", "Product_Master_New")
 # Channels with no product-level gross at all: every product gets the channel's discount for that
-# month (owner's rule for Zepto, 15 Oct 2026).
+# month (owner's rule for Zepto, 15 Oct 2026) -- only on days Executive_Weekly_Gross_Product has no
+# rows for the channel; days with a BDPO claim file use each product's own discount.
 MONTH_DISCOUNT_PRODUCT_CHANNELS = ["Zepto"]
 PRODUCT_VISIBLE_ROWS = 15   # the product table scrolls inside a box this many rows tall
 NEW_PRODUCT_SHARE = 0.01    # "New": comparison-period MRP missing or under 1% of this period's

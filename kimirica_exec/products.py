@@ -12,7 +12,8 @@ table's. Each product's share is weighted by its own gross where there's one:
   3. else MRP x the channel-day's discount for that category.
 
 Channels in config.MONTH_DISCOUNT_PRODUCT_CHANNELS (Zepto: no product-level gross anywhere) skip the
-weighting: every product gets the channel's discount for that month.
+weighting on days with no product-level report: every product gets the channel's discount for that
+month. Days that do have one (Zepto's BDPO claim files, Oct/Nov 2026 on) use rule 2 like any channel.
 
 Products whose category is a freebie category, or that have no category in the product master, are
 left out, exactly as the category table leaves them out.
@@ -51,9 +52,14 @@ def build_product_frame(prod: pd.DataFrame, gross: pd.DataFrame | None, pm: pd.D
     factor = p["G"] / sum_w.where(sum_w > 0)
     p["gross_sales"] = (weight * factor).where(factor.notna(), weight)
 
-    # Zepto-style channels: the channel's discount for the month, the same for every product.
+    # Zepto-style channels: the channel's discount for the month, the same for every product -- but only
+    # on days Executive_Weekly_Gross_Product has nothing for the channel (Zepto before its BDPO claim
+    # files). Days with a claim file keep each product's own discount from rule 2 above.
     for ch in config.MONTH_DISCOUNT_PRODUCT_CHANNELS:
         rows = p["channel"] == ch
+        if gross is not None and not gross.empty:
+            reported = gross.loc[gross["channel"] == ch, "date"].unique()
+            rows &= ~p["date"].isin(reported)
         if not rows.any():
             continue
         c = df[df["channel"] == ch]
