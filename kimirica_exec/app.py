@@ -458,7 +458,7 @@ if data.products is not None and not data.products.empty:
         # so the table keeps the same gap under its title as the channel and category tables.
         ctrl = panel_header("Product performance", ratio=(1, 3))
         with ctrl:
-            c_cat, c_search, c_raw, c_dl = st.columns([1.6, 1.6, 0.9, 0.5], vertical_alignment="center")
+            c_cat, c_search, c_raw, c_dl = st.columns([1.5, 1.5, 0.9, 0.7], vertical_alignment="center")
             with c_cat:
                 # Only this table: everything else on the page keeps the top filters. Picks that no
                 # longer fit the top filters stay offered so the widget doesn't error.

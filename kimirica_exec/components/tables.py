@@ -232,7 +232,7 @@ CATEGORY_COLS = ["Category", "MRP sales", "Gross sales", "Net sales", "Discount"
 SHARE_PCT = {"Discount": False, "Disc. chg": True, "Units chg": True, "MoM": True, "Share": False}
 CHANNEL_PCT = {"Discount": False, "Disc. chg": True, "Units chg": True, "MoM": True, "Ach.": False,
                "M. ach.": False}
-PRODUCT_NAME_MAX = 380  # px
+PRODUCT_NAME_MAX = 280  # px -- at 380 the table ran past its card on a 1366px laptop at 125% scaling
 
 
 def _with_code(pt: pd.DataFrame) -> pd.DataFrame:
