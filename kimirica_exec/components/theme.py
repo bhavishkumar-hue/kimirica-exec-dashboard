@@ -242,8 +242,13 @@ header[data-testid="stHeader"] button, header[data-testid="stHeader"] a {{ point
    on the live page and watching which one the header text disappeared from. Hiding that overlay
    removes only the header text; the blank band it leaves is cut off with clip-path and the grid is
    pulled up by the same 36px (the header canvas's own height, fixed regardless of ROW_HEIGHT --
-   remeasure if a Streamlit upgrade changes the grid). The negative bottom margin gives back the
-   36px the wrapper would otherwise keep, since Streamlit pins the frame's own height.
+   remeasure if a Streamlit upgrade changes the grid). The pull-up is a negative top margin on the
+   element container itself, not on the grid inside it: the container's height is then the grid's
+   own and its bottom is the grid's visible bottom on every Streamlit version. (Before, the grid had
+   margin-top -37px and the container margin-bottom -37px; Streamlit 1.68 started shrinking the
+   container with the grid's negative margin, so the 37px was taken twice and both tables ran 18px
+   past the bottom of their panels.) The container overlaps the main grid's last 37px, so it takes
+   no pointer events itself -- the clipped grid inside it gets them back only where it's visible.
 
    No overflow: hidden anywhere above the grid: an earlier version cropped with a 30px-tall
    overflow-hidden wrapper (whose height Streamlit's own styles overrode anyway), and any
@@ -251,7 +256,7 @@ header[data-testid="stHeader"] button, header[data-testid="stHeader"] a {{ point
    measured at 100/125/150% display scaling. clip-path hides the same pixels without that. */
 [class*="st-key-tbl_"][class*="_wrap"] [data-testid="stElementContainer"]:last-of-type,
 [class*="st-key-cat_"][class*="_wrap"] [data-testid="stElementContainer"]:last-of-type {{
-  margin-bottom: -37px;
+  margin-top: -37px !important; pointer-events: none;
 }}
 /* The inner stDataFrame keeps its own default border/radius (the generic rule above) completely
    untouched -- adding or removing a border here shifts how many pixels the grid renders itself at
@@ -261,7 +266,7 @@ header[data-testid="stHeader"] button, header[data-testid="stHeader"] a {{ point
    bottom of its already-rounded box is what ends up on screen once the top is clipped away above. */
 [class*="st-key-tbl_"][class*="_wrap"] [data-testid="stElementContainer"]:last-of-type [data-testid="stDataFrame"],
 [class*="st-key-cat_"][class*="_wrap"] [data-testid="stElementContainer"]:last-of-type [data-testid="stDataFrame"] {{
-  margin-top: -37px !important; clip-path: inset(37px 0 0 0);
+  clip-path: inset(37px 0 0 0); pointer-events: auto;
   border-top-left-radius: 0; border-top-right-radius: 0;
 }}
 [class*="st-key-tbl_"][class*="_wrap"] [data-testid="stElementContainer"]:last-of-type canvas:not([data-testid="data-grid-canvas"]),
