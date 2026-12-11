@@ -27,11 +27,21 @@ try {
         --no-allow-unauthenticated --iap
     if ($LASTEXITCODE) { throw "Deploy failed." }
 
-    # IAP calls the service on the viewer's behalf, so it needs permission to invoke it.
-    gcloud run services add-iam-policy-binding $Service --project $Project --region $Region `
-        --member "serviceAccount:service-$ProjectNumber@gcp-sa-iap.iam.gserviceaccount.com" `
-        --role roles/run.invoker --quiet | Out-Null
-    if ($LASTEXITCODE) { throw "Granting IAP the invoker role failed." }
+    # IAP calls the service on the viewer's behalf, so it needs permission to invoke it. Granting that
+    # needs the project Owner (an Editor can't), so only try when it's missing, and warn rather than fail.
+    $IapAgent = "serviceAccount:service-$ProjectNumber@gcp-sa-iap.iam.gserviceaccount.com"
+    $granted = gcloud run services get-iam-policy $Service --project $Project --region $Region `
+        --flatten "bindings[].members" --format "value(bindings.members)" `
+        --filter "bindings.role=roles/run.invoker AND bindings.members=$IapAgent" 2>$null
+    if (-not $granted) {
+        gcloud run services add-iam-policy-binding $Service --project $Project --region $Region `
+            --member $IapAgent --role roles/run.invoker --quiet 2>$null | Out-Null
+        if ($LASTEXITCODE) {
+            Write-Warning ("Deployed, but nobody can open it until the project Owner runs:`n" +
+                "gcloud run services add-iam-policy-binding $Service --region=$Region --project=$Project " +
+                "--member=$IapAgent --role=roles/run.invoker")
+        }
+    }
 
     gcloud run services describe $Service --project $Project --region $Region --format "value(status.url)"
 }
