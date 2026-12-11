@@ -3,7 +3,7 @@ Map unmapped channel item ids to Kimirica item codes (Old Material Code), for ap
 
     python map_products.py suggest path\\to\\unmapped.csv     # writes unmapped_products_for_approval.xlsx next to it
     python map_products.py apply path\\to\\unmapped_products_for_approval.xlsx               # dry run
-    python map_products.py apply path\\to\\unmapped_products_for_approval.xlsx --write --adc  # writes
+    python map_products.py apply path\\to\\unmapped_products_for_approval.xlsx --write --gcloud  # writes
 
 The CSV needs channel and source_product_key, e.g.
     SELECT DISTINCT channel, source_product_key FROM Datachannel.Executive_Sales_Product
@@ -24,7 +24,7 @@ apply (dry run unless --write)
       shopify_kimirica.Channel_Wise_MRP         (MRP as a number)
   An existing row with a blank code gets the code; an existing row with a code is left alone and reported;
   otherwise a row is inserted. MRP = Product_Master_New MRP. Both tables are copied to
-  <table>_backup_<timestamp> first. Writing needs your own login (--adc, after
+  <table>_backup_<timestamp> first. Writing needs your own login (--gcloud, or --adc after
   `gcloud auth application-default login`) or a key with write access (--key): the dashboard's is read-only.
 """
 from __future__ import annotations
@@ -54,6 +54,10 @@ OUT_NAME = "unmapped_products_for_approval.xlsx"
 PLATFORM = {"Amazon-SC": "Amazon & Rk World", "Amazon-VC": "Amazon & Rk World",
             "Amazon-UAE": "Amazon & Rk World", "Flipkart": "Flipkart", "Zepto": "Zepto",
             "Blinkit": "Blinkit", "Swiggy": "Swiggy", "Nykaa": "Nykaa", "Myntra": "Myntra", "Tira": "Tira"}
+
+# Owner, 11 Dec 2026: Tira-only virtual combos with no Kimirica product behind them. Never map them
+# (240130051354 is also reused by Tira for other products); suggest leaves them out.
+NEVER_MAP = {("Tira", "240130051353"), ("Tira", "240130051354")}
 
 # Channel -> its sale table in Executive_Sales_Product_build_v3: (table, id column, date, units, sales, title)
 SALES = {
@@ -99,13 +103,22 @@ def clean_py(v) -> str | None:
 def client(args, write: bool = False) -> bigquery.Client:
     if args.key:
         creds = service_account.Credentials.from_service_account_file(args.key)
+    elif args.gcloud:
+        import shutil
+        import subprocess
+        from google.oauth2.credentials import Credentials
+        gcloud = shutil.which("gcloud") or sys.exit("gcloud isn't on PATH.")
+        token = subprocess.run([gcloud, "auth", "print-access-token"], capture_output=True, text=True).stdout.strip()
+        if not token:
+            sys.exit("`gcloud auth print-access-token` gave nothing: run `gcloud auth login` first.")
+        creds = Credentials(token)
     elif args.adc:
         import google.auth
         creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/bigquery",
                                                "https://www.googleapis.com/auth/cloud-platform"])
     elif write:
-        sys.exit("Writing needs --adc (your login; run `gcloud auth application-default login` once) or "
-                 "--key with write access: the dashboard's service account is read-only.")
+        sys.exit("Writing needs --gcloud (your gcloud login), --adc (after `gcloud auth application-default "
+                 "login`) or --key with write access: the dashboard's service account is read-only.")
     else:
         s = tomllib.loads(SECRETS.read_text(encoding="utf-8"))
         creds = service_account.Credentials.from_service_account_info(dict(s["gcp_service_account"]))
@@ -221,6 +234,9 @@ def suggest(args) -> None:
     csv["key"] = csv["source_product_key"].map(clean_py)
     wanted = csv.dropna(subset=["key"]).drop_duplicates(["channel", "key"])[["channel", "key"]]
 
+    never = [(c, k) in NEVER_MAP for c, k in zip(wanted["channel"], wanted["key"])]
+    n_never = sum(never)
+    wanted = wanted[[not n for n in never]]
     skipped = wanted[~wanted["channel"].isin(SALES)]
     wanted = wanted[wanted["channel"].isin(SALES)]
     pm = product_master(bq)
@@ -277,6 +293,7 @@ def suggest(args) -> None:
           f"no title {len(no_title)} -> {out}")
     shop = skipped["channel"].isin(["Website", "EBO(Stores)"])
     print(f"Left out: {len(already)} already mapped in Channel_Wise_Information"
+          + (f"; {n_never} never to be mapped (NEVER_MAP)" if n_never else "")
           + (f"; Website / EBO lines (their code is the Shopify SKU, so blank-SKU lines can't be mapped here)"
              if shop.any() else "")
           + (f"; {', '.join(sorted(skipped.loc[~shop, 'channel'].unique()))} (no sale table set up here)"
@@ -420,7 +437,7 @@ def apply(args) -> None:
         print(f"   backed up to {backup}")
         print(f"   {merge(bq, table, todo)} rows written")
     if not args.write:
-        print("\nDry run: nothing written. Add --write (with --adc or --key) to write.")
+        print("\nDry run: nothing written. Add --write (with --gcloud, --adc or --key) to write.")
     else:
         print("\nExecutive_Sales_Product picks these up on the days its next build covers; older blank days "
               "need a rebuild of those dates.")
@@ -438,6 +455,7 @@ def main() -> None:
     a.add_argument("--write", action="store_true", help="actually write; without it nothing is changed")
     for p in (s, a):
         p.add_argument("--key", help="service-account JSON (default: the dashboard's read-only secrets)")
+        p.add_argument("--gcloud", action="store_true", help="use your gcloud login (what `gcloud auth login` set)")
         p.add_argument("--adc", action="store_true", help="use your gcloud application-default login")
     args = ap.parse_args()
     suggest(args) if args.cmd == "suggest" else apply(args)
