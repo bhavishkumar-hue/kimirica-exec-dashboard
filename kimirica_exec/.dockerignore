@@ -1,0 +1,9 @@
+.streamlit/secrets.toml
+.streamlit/secrets*.toml
+*.json
+.env
+.git
+__pycache__/
+*.pyc
+cloud_now.png
+cloud_wait.png

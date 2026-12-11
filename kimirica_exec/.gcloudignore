@@ -1,0 +1,11 @@
+# Files `gcloud run deploy --source .` must never upload. Keep in step with .dockerignore.
+# The key stays on this laptop: on Cloud Run the service runs as exec-dashboard@ and needs no key.
+.streamlit/secrets.toml
+.streamlit/secrets*.toml
+*.json
+.env
+.git
+__pycache__/
+*.pyc
+cloud_now.png
+cloud_wait.png

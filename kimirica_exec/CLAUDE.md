@@ -18,6 +18,21 @@ $env:DEMO_MODE="true"; python -m streamlit run app.py   # synthetic data
 
 Add `?refresh=1` to the URL to clear all caches. `.streamlit/secrets.toml` must never be committed.
 
+## Hosting (Cloud Run, Dec 2026)
+
+```powershell
+.\deploy_cloudrun.ps1                         # build in Cloud Build + deploy (deploys the folder as on disk)
+.\viewers.ps1 -Add someone@kimirica.shop      # who can open it (-Remove, or no args to list)
+```
+
+Service `exec-dashboard`, asia-south1, behind IAP (Kimirica Google sign-in, like `po-tool`), so APP_PASSWORD is
+unset there. Runs as `exec-dashboard@` (no key file; `.gcloudignore` keeps secrets.toml out of the upload);
+GCP_PROJECT / BQ_DATASET come from env vars. min = max = 1 instance with session affinity: Streamlit sessions and
+caches live in memory, so Refresh must clear the one copy everyone sees. Streamlit Cloud + the keep-alive
+workflow are the old host until retired. Tables are rebuilt by BigQuery Studio notebook schedules, not by the app.
+The deployer's account is project Editor: it can deploy, but granting the IAP service agent `run.invoker` and
+adding viewers needs `run.services.setIamPolicy` / IAP Policy Admin, which only the project Owner can give.
+
 ## Layout of the code
 
 - `app.py` page layout and filters. `config.py` every setting (overridable via secrets/env).
