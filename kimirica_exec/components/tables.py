@@ -25,6 +25,7 @@ import streamlit as st
 
 import config
 import metrics as M
+import products as PR
 from components import theme as T
 
 MONEY = ["MRP sales", "Gross sales", "Net sales", "Target", "M. target", "Ad spend"]
@@ -236,8 +237,9 @@ PRODUCT_NAME_MAX = 280  # px -- at 380 the table ran past its card on a 1366px l
 
 
 def _with_code(pt: pd.DataFrame) -> pd.DataFrame:
-    """The Kimirica item code, shown under its BigQuery column name."""
-    return pt.assign(itemcode_kimirica=pt["code"].astype(str))
+    """The Kimirica item code, shown under its BigQuery column name (blank for a product sold under a
+    channel id with no code yet)."""
+    return pt.assign(itemcode_kimirica=pt["code"].astype(str).where(~PR.is_unmapped(pt["code"]), ""))
 
 
 def product_table(pt: pd.DataFrame, raw: bool, cmp_short: str) -> None:

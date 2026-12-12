@@ -151,6 +151,14 @@ adding viewers needs `run.services.setIamPolicy` / IAP Policy Admin, which only 
   product only on days with no rows in `Executive_Weekly_Gross_Product`; days covered by a BDPO claim
   file use each product's own claim discount (Dec 2026). All products, scrolling inside a 15-row box (`PRODUCT_VISIBLE_ROWS`); growth shows "New"
   when the comparison period's MRP is missing or under 1% of this period's (`NEW_PRODUCT_SHARE`).
+- **Unmapped products** (no Kimirica code: channel id not in `Channel_Wise_Information` when that day was
+  built; owner, 11 Dec 2026) are shown, not dropped, under the sale file's own name (`product_name`;
+  the latest one when an id sold under several). Key `unmapped:<channel>:<id>` (no-SKU Website / EBO
+  lines: the title); itemcode column blank, not offered in the SKU filter, no category. Gross = own
+  gross, else MRP x that channel-day's no-category discount, never scaled to the no-category bucket
+  (it also holds codes missing from `Product_Master_New`). Amazon ASINs with no MRP, units or gross
+  are left out. Codes that exist but are missing from `Product_Master_New` are still left out
+  (Blinkit FG60654LUXP, ₹17 L FY26-27, Dec 2026).
 - **Products filter (top bar, searchable multi-select):** picking products runs the whole page on
   those products' rows (`products.as_sales_frame`, same date x channel x category grain): cards,
   channel / category / product tables, drivers, monthly trend, highlights. AOP (pacing, AOP columns,

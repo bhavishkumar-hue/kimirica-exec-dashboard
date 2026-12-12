@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 import config
+import products as PR
 
 ADDITIVE = ["mrp_sales", "gross_sales", "net_sales", "quantity"]
 DAY = pd.Timedelta(days=1)
@@ -918,7 +919,7 @@ def product_table(pf: pd.DataFrame, P: Periods) -> pd.DataFrame:
     mtd, lmtd = mtd.reindex(idx), lmtd.reindex(idx)
     names = pf.groupby("code")["name"].first().reindex(idx).fillna(pd.Series(idx, index=idx))
     dup = names.duplicated(keep=False)
-    names[dup] = names[dup] + " (" + names.index[dup].astype(str) + ")"   # two codes, one short name
+    names[dup] = names[dup] + " (" + [PR.code_label(c, n) for c, n in names[dup].items()] + ")"   # two codes, one short name
 
     out = pd.DataFrame(index=pd.Index(idx, name="code"))
     out["Product"] = names

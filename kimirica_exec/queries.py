@@ -115,18 +115,25 @@ def _clean_key(expr: str) -> str:
 
 
 def product_sales_sql() -> str:
-    """Product MRP, own gross (where the source has it) and units, per date x channel x product."""
+    """Product MRP, own gross (where the source has it) and units, per date x channel x product.
+    Rows with no Kimirica code keep the channel's own id (a "(no sku)" line: its title) and the name
+    the channel's sale file gives it, so the product view can show them under that name."""
     return f"""
 SELECT
   sales_date              AS date,
   channel,
   itemcode_kimirica       AS code,
+  IF(NULLIF(TRIM(itemcode_kimirica), '') IS NULL,
+     IF(source_product_key IS NULL OR source_product_key = '(no sku)',
+        COALESCE(product_name, source_product_key), source_product_key),
+     NULL)                AS source_key,
+  IF(NULLIF(TRIM(itemcode_kimirica), '') IS NULL, MAX(product_name), NULL) AS source_name,
   SUM(mrp_sales)          AS mrp_sales,
   SUM(gross_sales)        AS own_gross,
   SUM(quantity_sold)      AS quantity
 FROM `{c.fqn(c.BQ_PRODUCT_TABLE)}`
 WHERE sales_date BETWEEN @start AND @end
-GROUP BY 1, 2, 3
+GROUP BY 1, 2, 3, 4
 """.strip()
 
 
