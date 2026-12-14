@@ -58,15 +58,21 @@ def _key_unmapped(prod: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     if not none.any():
         return prod, pd.Series(dtype="string")
     u = prod.loc[none]
-    col = lambda c: u[c].astype("string") if c in u else pd.Series(pd.NA, index=u.index, dtype="string")  # noqa: E731
-    sid, sname = col("source_key").str.strip(), col("source_name").str.strip().replace("", pd.NA)
-    keys = UNMAPPED + u["channel"].astype("string") + ":" + sid.fillna("(unknown)")
+    # Plain Python strings throughout: pandas' vectorised string joins behave differently across
+    # pandas / pyarrow versions (Streamlit Cloud's Arrow strings refused one that worked locally).
+    def text(col: str) -> list:
+        vals = u[col] if col in u else [None] * len(u)
+        return [None if pd.isna(v) or not str(v).strip() else str(v).strip() for v in vals]
+    keys = pd.Series([f"{UNMAPPED}{ch}:{sid or '(unknown)'}" for ch, sid in zip(u["channel"], text("source_key"))],
+                     index=u.index, dtype="string")
     prod = prod.copy()
     prod.loc[none, "code"] = keys
-    latest = (pd.DataFrame({"key": keys, "date": u["date"], "name": sname})
+    latest = (pd.DataFrame({"key": keys, "date": u["date"], "name": pd.Series(text("source_name"), index=u.index,
+                                                                              dtype="string")})
                 .dropna(subset=["name"]).sort_values("date", kind="stable").groupby("key")["name"].last())
     names = latest.reindex(keys.unique())
-    names = names.fillna(pd.Series(names.index.map(lambda k: k.split(":", 2)[-1]), index=names.index))
+    names = pd.Series([k.split(":", 2)[-1] if pd.isna(n) else str(n) for k, n in names.items()],
+                      index=names.index, dtype="string")
     return prod, names
 
 
@@ -177,5 +183,5 @@ def product_labels(pf: pd.DataFrame) -> dict:
     """code -> name for the Products filter; a name shared by two codes gets its code appended."""
     names = pf.groupby("code")["name"].first().astype(str).str.strip()
     dup = names.duplicated(keep=False)
-    names[dup] = names[dup] + " (" + [code_label(c, n) for c, n in names[dup].items()] + ")"
+    names[dup] = [f"{n} ({code_label(c, n)})" for c, n in names[dup].items()]
     return names.sort_values().to_dict()

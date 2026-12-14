@@ -919,7 +919,7 @@ def product_table(pf: pd.DataFrame, P: Periods) -> pd.DataFrame:
     mtd, lmtd = mtd.reindex(idx), lmtd.reindex(idx)
     names = pf.groupby("code")["name"].first().reindex(idx).fillna(pd.Series(idx, index=idx))
     dup = names.duplicated(keep=False)
-    names[dup] = names[dup] + " (" + [PR.code_label(c, n) for c, n in names[dup].items()] + ")"   # two codes, one short name
+    names[dup] = [f"{n} ({PR.code_label(c, n)})" for c, n in names[dup].items()]   # two codes, one short name
 
     out = pd.DataFrame(index=pd.Index(idx, name="code"))
     out["Product"] = names
