@@ -97,6 +97,10 @@ def _tbl(key: str, default: str = "") -> str:
 BQ_WEEKLY_TABLE = _tbl("BQ_WEEKLY_TABLE", "Executive_Weekly_Gross_Sales")
 # Daily ad spends table. Leave blank to hide the ad-spend card and rows.
 BQ_AD_TABLE = _tbl("BQ_AD_TABLE", "Executive_Spends_Master")
+# Older ad spends, same columns as BQ_AD_TABLE: Apr-Aug 2026 from the portal monthly spends sheet, spread
+# over each month's days (website by its daily Meta + Google spends). Used only for channel-months
+# BQ_AD_TABLE has no spend for, so a month already there is never replaced. Skipped if the table is missing.
+BQ_AD_HISTORY_TABLE = _tbl("BQ_AD_HISTORY_TABLE", "Channel_Wise_Spends")
 # Daily AOP target vs achievement (product grain; aggregated to date x channel).
 BQ_TARGET_TABLE = _tbl("BQ_TARGET_TABLE", "AOP_Daily_Target_vs_Achievement")
 # Monthly AOP plan (product x channel x month); month and year AOP totals come from here.

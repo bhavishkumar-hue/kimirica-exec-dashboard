@@ -251,7 +251,7 @@ def fy_start_year(fy) -> int | None:
 @st.cache_data(ttl=config.TTL_HISTORY, show_spinner=False)
 def fetch_columns() -> dict[str, set]:
     tables = [t for t in (config.BQ_TABLE, config.BQ_WEEKLY_TABLE, config.BQ_AD_TABLE,
-                          config.BQ_TARGET_TABLE, config.BQ_AOP_TABLE) if t]
+                          config.BQ_AD_HISTORY_TABLE, config.BQ_TARGET_TABLE, config.BQ_AOP_TABLE) if t]
     df = _run(queries.columns_sql(), {"tables": ("STRING", [t.split(".")[-1] for t in tables])})
     out: dict[str, set] = {}
     for table, group in df.groupby("table_name"):
@@ -308,7 +308,21 @@ def apply_schema() -> list[str]:
         name = getattr(config, col_attr)
         if table and name and name not in present.get(table.split(".")[-1], set()):
             setattr(config, col_attr, "")
+    # Older ad spends are optional: without the table (or the main spends table) they're simply not added.
+    # Checked on every load, not switched off for good, so the table is picked up once it exists.
+    global _AD_HISTORY_ON
+    found = present.get(config.BQ_AD_HISTORY_TABLE.split(".")[-1], set()) if config.BQ_AD_HISTORY_TABLE else set()
+    needed = {config.AD_COL_DATE, config.AD_COL_SPEND, config.AD_COL_CHANNEL} - {""}
+    _AD_HISTORY_ON = bool(config.BQ_AD_TABLE and found and needed <= found)
     return notes
+
+
+_AD_HISTORY_ON = False
+
+
+def ad_history_on() -> bool:
+    """True once apply_schema() has found BQ_AD_HISTORY_TABLE with the ad spend columns."""
+    return _AD_HISTORY_ON
 
 
 @st.cache_data(ttl=config.TTL_RECENT, show_spinner=False)
@@ -344,6 +358,25 @@ def fetch_weekly(start: dt.date, end: dt.date) -> pd.DataFrame:
 @st.cache_data(ttl=config.TTL_SIDE_TABLES, show_spinner=False)
 def fetch_ads(start: dt.date, end: dt.date) -> pd.DataFrame:
     return _prepare_ads(_run(queries.ads_sql(), _dates(start, end)))
+
+
+@st.cache_data(ttl=config.TTL_SIDE_TABLES, show_spinner=False)
+def fetch_older_ads(start: dt.date, end: dt.date) -> pd.DataFrame:
+    return _prepare_ads(_run(queries.ads_sql(config.BQ_AD_HISTORY_TABLE), _dates(start, end)))
+
+
+def add_older_ads(ads: pd.DataFrame, older: pd.DataFrame | None) -> pd.DataFrame:
+    """Older spends fill only the channel-months the daily spends table has no spend for, so a month
+    that's already there is never replaced or counted twice."""
+    if older is None or older.empty:
+        return ads
+    def month(df):
+        return df["date"].dt.to_period("M")
+    spent = ads[ads["ad_spend"].notna()]
+    have = set(zip(spent["channel"].fillna(""), month(spent)))
+    keep = pd.Series([(ch, m) not in have for ch, m in zip(older["channel"].fillna(""), month(older))],
+                     index=older.index, dtype=bool)
+    return pd.concat([ads, older[keep]], ignore_index=True)
 
 
 @st.cache_data(ttl=config.TTL_SIDE_TABLES, show_spinner=False)
@@ -493,6 +526,11 @@ def load_dashboard_data() -> DashboardData:
             ads = fetch_ads(hist_start, load_to)
         except Exception as exc:
             notes.append(f"Ad spends table could not be read ({exc}).")
+    if ads is not None and ad_history_on():
+        try:
+            ads = add_older_ads(ads, fetch_older_ads(hist_start, load_to))
+        except Exception as exc:
+            notes.append(f"Older ad spends table could not be read ({exc}).")
     targets = None
     if config.BQ_TARGET_TABLE:
         try:

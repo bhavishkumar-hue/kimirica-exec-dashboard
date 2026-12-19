@@ -176,6 +176,22 @@ def main(start: dt.date, end: dt.date) -> None:
         """, start, end)
         ad_raw["spend_raw"] = pd.to_numeric(ad_raw["spend_raw"], errors="coerce")
         ad_raw["channel"] = ad_raw["channel"].map(lambda n: B.canonical_channel(str(n)) if pd.notna(n) else n)
+        if B.ad_history_on():
+            # Older spends count only for channel-months the main spends table has no spend for.
+            month_sql = (f"SELECT {c.AD_COL_CHANNEL} AS channel, DATE_TRUNC({c.AD_COL_DATE}, MONTH) AS month, "
+                         f"SUM({c.AD_COL_SPEND}) AS spend_raw FROM `{{}}` {{}} GROUP BY 1, 2")
+            old = _raw(month_sql.format(c.fqn(c.BQ_AD_HISTORY_TABLE),
+                                        f"WHERE {c.AD_COL_DATE} BETWEEN @start AND @end"), start, end)
+            have = _raw(month_sql.format(c.fqn(c.BQ_AD_TABLE), f"WHERE {c.AD_COL_SPEND} IS NOT NULL"))
+            for f in (old, have):
+                f["channel"] = f["channel"].map(lambda n: B.canonical_channel(str(n)) if pd.notna(n) else "")
+                f["month"] = pd.to_datetime(f["month"])
+            have = set(zip(have["channel"], have["month"]))
+            old = old[pd.Series([k not in have for k in zip(old["channel"], old["month"])], index=old.index,
+                                dtype=bool)].copy()
+            old["spend_raw"] = pd.to_numeric(old["spend_raw"], errors="coerce")
+            print(f"\nOlder ad spends ({c.BQ_AD_HISTORY_TABLE}) used in this window: {old['spend_raw'].sum():,.0f}")
+            ad_raw = pd.concat([ad_raw, old[["channel", "spend_raw"]]], ignore_index=True)
         ad_raw = ad_raw.groupby("channel", dropna=False)["spend_raw"].sum(min_count=1).reset_index()
         ads, _ = M.prepare_ads(data.ads, [])
         if ads is None:

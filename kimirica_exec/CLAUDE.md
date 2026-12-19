@@ -48,6 +48,7 @@ adding viewers needs `run.services.setIamPolicy` / IAP Policy Admin, which only 
 | `Executive_Sales_Master` (sales_date, channel, category, mrp_sales, gross_sales, quantity_sold, orders) | MRP (authoritative), gross, quantity, orders |
 | `Executive_Weekly_Gross_Sales` (sales_date, channel, category, gross_sales; updated weekly by hand) | gross where the master's gross is NULL |
 | `Executive_Spends_Master` (spend_date, channel, spend) | ad spends; ignore `source` |
+| `Channel_Wise_Spends` (same columns; loaded once by hand, Dec 2026) | ad spends before the master starts (Apr-Aug 2026), only for channel-months the master has no spend for |
 | `AOP_Daily_Target_vs_Achievement` (sales_date DATETIME, Channel, Target_Revenue, Achieved_Revenue) | daily target (Day view) and **achieved** |
 | `AOP_targets` (Financial_Year e.g. '2026-27', Month, Channel, Revenue, product columns) | month AOP and year AOP |
 
@@ -259,6 +260,14 @@ adding viewers needs `run.services.setIamPolicy` / IAP Policy Admin, which only 
 - Channel performance table has an Ad spend column (money-formatted, hidden if the channel/group has
   no ad spend at all). Owner now enters Myntra/Nykaa/Tira's monthly ad spend directly into
   `Executive_Spends_Master` -- no hardcoded override in config.py (removed Sep 2026).
+- **Older ad spends** (`BQ_AD_HISTORY_TABLE` = `Channel_Wise_Spends`): `Executive_Spends_Master` starts 1 Sep
+  2026, so Apr-Aug 2026 come from the finance sheet "Ecommerce - Portal Level Ads Spend - Monthly Spend
+  FY-27" ("Actual Spends" column; RK = Amazon-VC, Amazon = Amazon-SC, Instamart = Swiggy, Apr/May's
+  second "Flipkart" row = FK-Minutes). Each month is spread evenly over its days, except Website, which
+  is split by that day's Meta + Google spends from the "Reporting Data - Daily Data" sheet (the
+  monthly sheet's total wins; it includes email/WhatsApp). Owner's rule: never replace a month that's
+  already in the master -- `bigquery.add_older_ads` uses an older row only where the master has no
+  spend for that channel-month. A missing table is skipped without a note.
 - Table growth column header states the actual comparison ("Growth vs LMTD" / "... vs LY" /
   "... vs Last month", from `P.cmp_short`). The MRP basis is in the column's tooltip; "(MRP)" was
   dropped from the header itself because it got truncated on laptop widths.

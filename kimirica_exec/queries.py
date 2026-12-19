@@ -68,14 +68,15 @@ GROUP BY date, channel, category
 """.strip()
 
 
-def ads_sql() -> str:
+def ads_sql(table: str | None = None) -> str:
+    """Daily ad spends; `table` is BQ_AD_TABLE unless given (BQ_AD_HISTORY_TABLE has the same columns)."""
     channel = f"CAST({c.AD_COL_CHANNEL} AS STRING)" if c.AD_COL_CHANNEL else "CAST(NULL AS STRING)"
     return f"""
 SELECT
   {c.AD_COL_DATE}               AS date,
   {channel}                     AS channel,
   SUM({c.AD_COL_SPEND})         AS ad_spend
-FROM `{c.fqn(c.BQ_AD_TABLE)}`
+FROM `{c.fqn(table or c.BQ_AD_TABLE)}`
 WHERE {c.AD_COL_DATE} BETWEEN @start AND @end
 GROUP BY date, channel
 """.strip()
