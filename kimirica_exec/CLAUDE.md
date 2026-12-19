@@ -265,7 +265,8 @@ adding viewers needs `run.services.setIamPolicy` / IAP Policy Admin, which only 
   FY-27" ("Actual Spends" column; RK = Amazon-VC, Amazon = Amazon-SC, Instamart = Swiggy, Apr/May's
   second "Flipkart" row = FK-Minutes). Each month is spread evenly over its days, except Website, which
   is split by that day's Meta + Google spends from the "Reporting Data - Daily Data" sheet (the
-  monthly sheet's total wins; it includes email/WhatsApp). Owner's rule: never replace a month that's
+  monthly sheet's total wins; it includes email/WhatsApp -- except May, whose sheet figure was a copy
+  of April's, so May is the daily sheet's Meta + Google alone, owner's call). Owner's rule: never replace a month that's
   already in the master -- `bigquery.add_older_ads` uses an older row only where the master has no
   spend for that channel-month. A missing table is skipped without a note.
 - Table growth column header states the actual comparison ("Growth vs LMTD" / "... vs LY" /
