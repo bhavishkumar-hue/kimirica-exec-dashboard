@@ -169,6 +169,12 @@ adding viewers needs `run.services.setIamPolicy` / IAP Policy Admin, which only 
   products and works exactly like the Products filter (intersected with it if both are set).
   Placeholders (None, Not Applicable) count as not set; case-only spelling variants are merged.
   Each list (and Products) only offers values that fit the categories and other picks.
+- **Sub category performance** (panel between Category and Product performance; owner, Dec 2026): the
+  product table's columns (MRP, gross, net, discount, units, ASP, growth, share) with one row per
+  `Sub Group` within each category (`metrics.subcategory_table`), from the same product frame and top
+  filters. Products without a Sub Group or a Kimirica code share a "No sub category" row, so its Total
+  equals the product table's. Scrolls inside a box `SUBCATEGORY_VISIBLE_ROWS` (10) rows tall, a little
+  shorter than the product table's 15. Full values toggle and CSV like the other tables.
 - **Product table's own category filter** (multi-select in its header, next to search; owner, Nov 2026):
   narrows only the product table (Share, Total and CSV follow it); the rest of the page keeps the top filters.
 - **Export:** channel, category and product tables each have a CSV button (whole table + Total,

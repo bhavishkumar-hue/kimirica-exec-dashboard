@@ -122,6 +122,7 @@ BQ_PRODUCT_MASTER = _tbl("BQ_PRODUCT_MASTER", "Product_Master_New")
 # rows for the channel; days with a BDPO claim file use each product's own discount.
 MONTH_DISCOUNT_PRODUCT_CHANNELS = ["Zepto"]
 PRODUCT_VISIBLE_ROWS = 15   # the product table scrolls inside a box this many rows tall
+SUBCATEGORY_VISIBLE_ROWS = 10   # the sub category table's box: a little shorter than the product table's
 NEW_PRODUCT_SHARE = 0.01    # "New": comparison-period MRP missing or under 1% of this period's
 
 

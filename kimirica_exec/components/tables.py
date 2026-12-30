@@ -256,6 +256,22 @@ def product_table(pt: pd.DataFrame, raw: bool, cmp_short: str) -> None:
     _table_with_total(df, sty, total_df, raw, SHARE_PCT, 1.0, _fit_height(rows), cfg, f"cat_prod_{raw}")
 
 
+SUBCATEGORY_COLS = ["Sub category", "Category", "MRP sales", "Gross sales", "Net sales", "Discount", "Units",
+                    "ASP", "MoM", "Share"]
+
+
+def subcategory_table(sct: pd.DataFrame, raw: bool, cmp_short: str) -> None:
+    """The product table's columns by sub category, scrolling inside a box a little shorter than the
+    product table's."""
+    df = sct[SUBCATEGORY_COLS].reset_index(drop=True)
+    sty = _styler(df, raw, SHARE_PCT)
+    total_df = M.add_totals_row(sct, "Sub category")[SUBCATEGORY_COLS].iloc[[-1]].reset_index(drop=True)
+    total_df["Category"] = ""
+    rows = min(len(df), config.SUBCATEGORY_VISIBLE_ROWS)
+    _table_with_total(df, sty, total_df, raw, SHARE_PCT, 1.0, _fit_height(rows),
+                      _col_config(df, total_df, "Sub category", cmp_short, raw, SHARE_PCT), f"cat_sub_{raw}")
+
+
 # --------------------------------------------------------------------------- #
 # CSV export: the full table (every row, Total included), plain numbers for Excel
 # --------------------------------------------------------------------------- #
@@ -304,6 +320,10 @@ def category_csv(ct: pd.DataFrame, cmp_short: str) -> bytes:
 
 def product_csv(pt: pd.DataFrame, cmp_short: str) -> bytes:
     return _csv(_with_code(pt), "Product", "Product", PRODUCT_COLS, cmp_short, SHARE_PCT)
+
+
+def subcategory_csv(sct: pd.DataFrame, cmp_short: str) -> bytes:
+    return _csv(sct, "Sub category", "Sub category", SUBCATEGORY_COLS, cmp_short, SHARE_PCT)
 
 
 def category_table(ct: pd.DataFrame, raw: bool, cmp_short: str) -> None:

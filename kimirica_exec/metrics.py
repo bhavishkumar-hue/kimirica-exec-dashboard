@@ -902,12 +902,12 @@ def category_table(fdf: pd.DataFrame, P: Periods) -> pd.DataFrame:
     return out.sort_values("MRP sales", ascending=False, na_position="last").reset_index()
 
 
-def _product_sums(w: pd.DataFrame) -> pd.DataFrame:
-    s = lambda col: w.groupby("code")[col].sum(min_count=1)  # noqa: E731
+def _product_sums(w: pd.DataFrame, key: str = "code") -> pd.DataFrame:
+    s = lambda col: w.groupby(key)[col].sum(min_count=1)  # noqa: E731
     out = pd.DataFrame({"mrp_sales": s("mrp_sales"), "gross_sales": s("gross_sales"),
                         "net_sales": s("net_sales"), "quantity": s("quantity")})
-    out["gross_for_discount"] = w[w["mrp_sales"].notna()].groupby("code")["gross_sales"].sum(min_count=1)
-    out["gross_for_asp"] = w[w["quantity"].notna()].groupby("code")["gross_sales"].sum(min_count=1)
+    out["gross_for_discount"] = w[w["mrp_sales"].notna()].groupby(key)["gross_sales"].sum(min_count=1)
+    out["gross_for_asp"] = w[w["quantity"].notna()].groupby(key)["gross_sales"].sum(min_count=1)
     return out
 
 
@@ -923,6 +923,33 @@ def product_table(pf: pd.DataFrame, P: Periods) -> pd.DataFrame:
 
     out = pd.DataFrame(index=pd.Index(idx, name="code"))
     out["Product"] = names
+    return _product_columns(out, mtd, lmtd)
+
+
+NO_SUB_CATEGORY = "No sub category"
+_SUB_SEP = "\x1f"
+
+
+def subcategory_table(pf: pd.DataFrame, sub_category: pd.Series | None, P: Periods) -> pd.DataFrame:
+    """The product table's columns, one row per sub category within each category. Sub category is
+    Product_Master_New's Sub Group (code -> name, as in the top filter); products without one (no
+    Kimirica code, or no Sub Group) share a "No sub category" row, so the Total matches the product table."""
+    sub = pf["code"].map(sub_category) if sub_category is not None else pd.Series(pd.NA, index=pf.index)
+    # Built in plain Python: pandas string concatenation broke on Streamlit Cloud's pyarrow before.
+    pf = pf.assign(_sub=[f"{'' if is_na(c) else c}{_SUB_SEP}{NO_SUB_CATEGORY if is_na(s) else s}"
+                         for c, s in zip(pf["category"], sub)])
+    mtd = _product_sums(window(pf, P.cur_start, P.as_of), "_sub")
+    lmtd = _product_sums(window(pf, P.cmp_start, P.cmp_end), "_sub")
+    idx = sorted(set(mtd.index) | set(lmtd.index))
+    mtd, lmtd = mtd.reindex(idx), lmtd.reindex(idx)
+    out = pd.DataFrame(index=pd.Index(idx, name="_sub"))
+    out["Sub category"] = [k.split(_SUB_SEP, 1)[1] for k in idx]
+    out["Category"] = [k.split(_SUB_SEP, 1)[0] for k in idx]
+    return _product_columns(out, mtd, lmtd)
+
+
+def _product_columns(out: pd.DataFrame, mtd: pd.DataFrame, lmtd: pd.DataFrame) -> pd.DataFrame:
+    """The product table's figures for the rows already in `out` (indexed like mtd / lmtd)."""
     out["MRP sales"] = mtd["mrp_sales"]
     out["Gross sales"] = mtd["gross_sales"]
     out["Net sales"] = mtd["net_sales"]

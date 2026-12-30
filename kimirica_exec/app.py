@@ -453,6 +453,24 @@ if data.products is not None and not data.products.empty:
             pf = M.filter_frame(pf, [], cats)
         return M.add_lag(pf, P)
 
+    # Sub category performance (Product_Master_New's Sub Group): the product table's columns, one row
+    # per sub category within each category; same top filters, scrolls in a shorter box.
+    if attrs is not None:
+        with st.container(key="panel_subcategory"):
+            ctrl = panel_header("Sub category performance")
+            with ctrl:
+                s_raw, s_dl = st.columns([1, 0.55], vertical_alignment="center")
+                with s_raw:
+                    raw_sub = st.toggle("Full values", key="raw_sub")
+            sct = memo("sct", f"{STATE}|{codes}", lambda: M.subcategory_table(
+                _product_frame([]), attrs["sub_category"], P))
+            if sct.empty:
+                empty("No sub category sales for this selection.")
+            else:
+                tables.subcategory_table(sct, raw_sub, P.cmp_short)
+                export_button(s_dl, memo("csv_sub", f"{STATE}|{codes}", lambda: tables.subcategory_csv(sct, P.cmp_short)),
+                              "sub_categories", "dl_subcategories")
+
     with st.container(key="panel_product"):
         # Search and the table's own category filter sit in the header row with the other controls,
         # so the table keeps the same gap under its title as the channel and category tables.
